@@ -7,6 +7,7 @@ erDiagram
 direction RL
     subgraph "SQLite"
         Design ||--o{ SimulationResults : results
+        Approach }|--|| SimulationResults : agreggates
         Design {
             int DesignId PK
             string DesignPath
@@ -15,11 +16,17 @@ direction RL
             int SimId PK
             int DesignId FK
             date RunDate
-            float QueueLength
-            float JamDensity
-            float Delay
-            float Throughput
             int Conflicts
+        }
+        Approach {
+            int ApproachId PK
+            int SimId FK
+            float QueueLength
+            float JamTime
+            float Delay
+            float AvgStops
+            float AvgTravelTime
+            float Throughput
         }
     end
     subgraph "JSON"
