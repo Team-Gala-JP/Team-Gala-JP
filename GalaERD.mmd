@@ -8,9 +8,11 @@ direction RL
     subgraph "SQLite"
         Design ||--o{ SimulationResults : results
         Approach }|--|| SimulationResults : agreggates
+        SimulationResults }|--|| Collisions : agreggates
         Design {
             int DesignId PK
             string DesignPath
+            date LastModified
         }
         SimulationResults {
             int SimId PK
@@ -26,7 +28,14 @@ direction RL
             float Delay
             float AvgStops
             float AvgTravelTime
-            float Throughput
+            int Throughput
+        }
+        Collisions {
+            int CollisionId PK
+            int SimId FK
+            float Time
+            float Xpos
+            float Ypos
         }
     end
     subgraph "JSON"
