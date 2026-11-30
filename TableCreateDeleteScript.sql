@@ -1,0 +1,23 @@
+﻿CREATE TABLE IF NOT EXISTS Design (
+	DesignId INTEGER PRIMARY KEY AUTOINCREMENT,
+	JSONpath TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS SimulationResults (
+	SimId INTEGER PRIMARY KEY AUTOINCREMENT,
+	DesignId INT NOT NULL,
+	RunDate DATETIME,
+	QueueLength FLOAT,
+	JamDensity FLOAT,
+	Delay FLOAT,
+	Throughput FLOAT,
+	Conflicts INT,
+	FOREIGN KEY (DesignId) REFERENCES Design(DesignId)
+);
+
+go
+
+DROP TABLE IF EXISTS SimulationResults;
+DROP TABLE IF EXISTS Design;
+
+go
