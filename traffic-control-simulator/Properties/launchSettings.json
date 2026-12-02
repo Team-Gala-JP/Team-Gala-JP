@@ -1,0 +1,16 @@
+{
+  "profiles": {
+    "Godot (run game)": {
+      "commandName": "Executable",
+      "executablePath": "%GODOT%",
+      "commandLineArgs": "--path . --verbose",
+      "workingDirectory": "."
+    },
+    "Godot (open editor)": {
+      "commandName": "Executable",
+      "executablePath": "%GODOT%",
+      "commandLineArgs": "--path . --editor",
+      "workingDirectory": "."
+    }
+  }
+}

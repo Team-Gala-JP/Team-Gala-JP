@@ -1,0 +1,10 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+bin/
+obj/
