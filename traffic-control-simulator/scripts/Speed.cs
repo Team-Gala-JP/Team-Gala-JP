@@ -1,7 +1,7 @@
 using Godot;
 using System;
 
-public partial class Timescale : HSlider
+public partial class Speed : HSlider
 {
 	// Called when the node enters the scene tree for the first time.
 	public override void _Ready()
@@ -15,7 +15,8 @@ public partial class Timescale : HSlider
 
     public override void _ValueChanged(double newValue)
     {
-		//this.FindParent
+		Label SpeedLabel = (Label)FindChild("SpeedLabel");
+		SpeedLabel.Text = newValue.ToString("F1");
         base._ValueChanged(newValue);
     }
 }

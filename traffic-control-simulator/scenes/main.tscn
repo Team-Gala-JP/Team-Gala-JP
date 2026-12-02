@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c4t1awjyi7e8q"]
 
-[ext_resource type="Script" uid="uid://cdjawop4bdsck" path="res://scripts/Timescale.cs" id="1_o5qli"]
+[ext_resource type="Script" uid="uid://cdjawop4bdsck" path="res://scripts/Speed.cs" id="1_o5qli"]
 
 [node name="Main" type="Control" unique_id=1068072286]
 layout_mode = 3
@@ -10,11 +10,22 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="HSlider" type="HSlider" parent="." unique_id=1530093831]
+[node name="Speed" type="HSlider" parent="." unique_id=1530093831]
 custom_minimum_size = Vector2(5, 0)
 layout_mode = 1
 offset_right = 278.0
 offset_bottom = 87.0
 max_value = 500.0
 step = 0.2
+value = 100.0
 script = ExtResource("1_o5qli")
+
+[node name="SpeedLabel" type="Label" parent="Speed" unique_id=1660858704]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_right = -1.0
+offset_bottom = 23.0
+grow_horizontal = 2
+text = "100.0"
+horizontal_alignment = 1

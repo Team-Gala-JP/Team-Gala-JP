@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://ddlc4pal0y54g"]
+
+[ext_resource type="Script" uid="uid://ch5ykbhurxkyq" path="res://scripts/SimView.cs" id="1_qtqmt"]
+[ext_resource type="PackedScene" uid="uid://c4t1awjyi7e8q" path="res://scenes/main.tscn" id="2_h1wje"]
+
+[node name="SimView" type="Node2D" unique_id=359876199]
+script = ExtResource("1_qtqmt")
+
+[node name="Main" parent="." unique_id=1068072286 instance=ExtResource("2_h1wje")]
