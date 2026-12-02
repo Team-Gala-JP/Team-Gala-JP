@@ -1,5 +1,7 @@
 using Godot;
+using Godot.Collections;
 using System;
+using System.Linq;
 
 public partial class SimView : Node2D
 {
@@ -8,7 +10,7 @@ public partial class SimView : Node2D
 	public override void _Ready()
 	{
 		Speed = (HSlider)FindChild("Speed");
-		Speed.Changed += ChangeTimeScale;
+		Speed.ValueChanged += ChangeActorSpeed;
 	}
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -16,8 +18,9 @@ public partial class SimView : Node2D
 	{
 		
 	}
-	private void ChangeTimeScale()
+	private void ChangeActorSpeed(double newValue)
 	{
-        Console.WriteLine("Scale Changed");
+		Actor actor = (Actor)FindChild("Actor");
+		actor.Speed = newValue;
 	}
 }
