@@ -1,0 +1,5 @@
+res://scripts/JsonTest.cs
+res://json/test.json
+res://scenes/main.tscn
+res://scripts/JsonWrite.cs
+res://scripts/JsonRead.cs

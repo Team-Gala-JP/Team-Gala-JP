@@ -1,8 +1,33 @@
 {
-  "name": "Test",
-  "value": 42,
-  "nestedObject": {
-    "NestedName": "Nested Test",
-    "NestedValue": 100
-  }
+  "GlobalPosition": {
+	"X": 10.0,
+	"Y": 20.0
+  },
+  "Objects": [
+	{
+	  "Id": 0,
+	  "Connections": [
+		1,
+		2,
+		4
+	  ],
+	  "Position": {
+		"X": 5.0,
+		"Y": 10.0
+	  }
+	},
+	{
+	  "Id": 1,
+	  "Connections": [
+		0,
+		1,
+		9
+	  ],
+	  "Position": {
+		"X": 15.0,
+		"Y": 25.0
+	  }
+	}
+  ],
+  "Speed": 5
 }
