@@ -1,0 +1,8 @@
+{
+  "name": "Test",
+  "value": 42,
+  "nestedObject": {
+    "NestedName": "Nested Test",
+    "NestedValue": 100
+  }
+}

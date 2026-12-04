@@ -1,0 +1,61 @@
+---
+config:
+    layout: elk
+    look: classic
+---
+erDiagram
+direction RL
+    subgraph "SQLite"
+        Design ||--o{ SimulationResults : results
+        Approach }|--|| SimulationResults : agreggates
+        SimulationResults }|--|| Collisions : agreggates
+        Design {
+            int DesignId PK
+            string DesignPath
+            date LastModified
+        }
+        SimulationResults {
+            int SimId PK
+            int DesignId FK
+            date RunDate
+            int Conflicts
+        }
+        Approach {
+            int ApproachId PK
+            int SimId FK
+            float QueueLength
+            float JamTime
+            float Delay
+            float AvgStops
+            float AvgTravelTime
+            int Throughput
+        }
+        Collisions {
+            int CollisionId PK
+            int SimId FK
+            float Time
+            float Xpos
+            float Ypos
+        }
+    end
+    subgraph "JSON"
+        JSONDesign ||--|| Design : references
+        Part ||--|| JSONDesign : contains
+        PartConfigurations }|--|| Part : contains
+        JSONDesign{
+            int DesignId PK
+            int[] MapLocation
+            Dictionary PartDictionary
+        }
+        Part{
+            int PartId PK
+            int PositionX
+            int PositionY
+            int[] ConnectedParts
+            Dictionary ConfigurableDictionary
+        }
+        PartConfigurations{
+            int PartId FK
+            int numConfigs
+        }
+    end
