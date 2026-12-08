@@ -15,6 +15,13 @@ point_count = 4
 script = ExtResource("1_qtqmt")
 
 [node name="Main" parent="." unique_id=1068072286 instance=ExtResource("2_h1wje")]
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_right = 1152.0
+offset_bottom = 648.0
+grow_horizontal = 1
+grow_vertical = 1
 
 [node name="ActorPath" type="Path2D" parent="." unique_id=276198141]
 position = Vector2(36, 143)
@@ -28,3 +35,5 @@ script = ExtResource("3_q2bql")
 
 [node name="Sprite2D" type="Sprite2D" parent="ActorPath/Actor" unique_id=1810226645]
 texture = ExtResource("4_i4y73")
+
+[connection signal="ReachedDestination" from="ActorPath/Actor" to="." method="_on_actor_reached_destination"]

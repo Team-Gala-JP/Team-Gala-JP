@@ -39,3 +39,26 @@ offset_bottom = 23.0
 grow_horizontal = 2
 text = "100.0"
 horizontal_alignment = 1
+
+[node name="Start Button" type="Button" parent="." unique_id=729690293]
+editor_description = "Pressing handled in sim_view.tcsn SimView node"
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -46.0
+offset_bottom = 31.0
+grow_horizontal = 0
+text = "Start"
+
+[node name="Save Button" type="Button" parent="." unique_id=162320093]
+editor_description = "Pressing handled in sim_view.tcsn SimView node"
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -142.0
+offset_top = 38.295
+offset_bottom = 69.295
+grow_horizontal = 0
+text = "Save Intersection"
