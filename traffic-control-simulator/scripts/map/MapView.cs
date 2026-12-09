@@ -4,30 +4,30 @@ using System.Collections.Generic;
 
 namespace TrafficControlSimulator.Map;
 
-/// <summary>
-/// A scrollable, zoomable OpenStreetMap view.
-/// Drag with the left or middle mouse button to pan, scroll the wheel to zoom.
-/// </summary>
+// A scrollable, zoomable OpenStreetMap view.
+// Drag with the left or middle mouse button to pan, scroll the wheel to zoom.
 public partial class MapView : Control
 {
-    // Fired whenever the map moves or zooms
+    // Fired whenever the map moves, zooms or resizes
     [Signal] public delegate void ViewChangedEventHandler();
 
     // ----- Settings you can change in Godot's Inspector -----
 
-    [Export] public double StartLatitude { get; set; } = 33.4242;   // Tempe, AZ
-    [Export] public double StartLongitude { get; set; } = -111.9281;
+    [Export] public double StartLatitude { get; set; } = 42.2565;   // Oregon Tech, Klamath Falls, OR
+    [Export] public double StartLongitude { get; set; } = -121.7855;
     [Export] public double StartZoom { get; set; } = 16;
     [Export] public double MinZoom { get; set; } = 3;
-    [Export] public double MaxZoom { get; set; } = 19;              // OSM's most zoomed-in level
+    [Export] public double MaxZoom { get; set; } = 19;              // the Standard layer's most zoomed-in level
 
     // ----- State -----
 
     private TileCache tileCache;
-    private double centerX, centerY;   // map center in world coordinates (0 to 1)
-    private double zoom;               // can be fractional, e.g. 16.25
+    private double centerX;   // map center in world coordinates (0 to 1), from TileMath
+    private double centerY;
+    private double zoom;      // can be fractional, like 16.25
     private bool isDragging;
 
+    // Read-only views of the state, for other code (like saving to JSON)
     public double Zoom => zoom;
     public (double Latitude, double Longitude) Center => (TileMath.YToLat(centerY), TileMath.XToLon(centerX));
 
@@ -45,15 +45,24 @@ public partial class MapView : Control
         CenterOn(StartLatitude, StartLongitude, StartZoom);
     }
 
-    public override void _ExitTree() => tileCache?.Dispose();
-
     public override void _Process(double delta)
     {
-        if (tileCache.ProcessFinished()) QueueRedraw(); // new tiles arrived, draw them
+        if (tileCache.ProcessFinished())
+        {
+            QueueRedraw(); // new tiles arrived, so draw them
+        }
     }
 
-    // ----- Helpers (used later for JSON positions and selecting a section) -----
+    // Everything that changes the view ends here: redraw, and tell anyone listening
+    private void OnViewChanged()
+    {
+        QueueRedraw();
+        EmitSignal(SignalName.ViewChanged);
+    }
 
+    // ----- Moving the map, and converting between screen and lat/lon -----
+
+    // Moves the map so this place is in the middle of the control, at this zoom.
     public void CenterOn(double latitude, double longitude, double zoomLevel)
     {
         centerX = TileMath.LonToX(longitude);
@@ -62,6 +71,7 @@ public partial class MapView : Control
         OnViewChanged();
     }
 
+    // What place is under this pixel?
     public (double Latitude, double Longitude) ScreenToLatLon(Vector2 screenPoint)
     {
         double worldSize = WorldSize;
@@ -70,19 +80,20 @@ public partial class MapView : Control
         return (TileMath.YToLat(worldY), TileMath.XToLon(worldX));
     }
 
+    // Where on screen is this place?
     public Vector2 LatLonToScreen(double latitude, double longitude)
     {
         double worldSize = WorldSize;
-        return new Vector2(
-            (float)((TileMath.LonToX(longitude) - centerX) * worldSize + Size.X / 2),
-            (float)((TileMath.LatToY(latitude) - centerY) * worldSize + Size.Y / 2));
+        double screenX = (TileMath.LonToX(longitude) - centerX) * worldSize + Size.X / 2;
+        double screenY = (TileMath.LatToY(latitude) - centerY) * worldSize + Size.Y / 2;
+        return new Vector2((float)screenX, (float)screenY); // only the final, small screen number becomes a float
     }
 
-    /// <summary>The latitude/longitude box that's currently on screen.</summary>
+    // The lat/lon box on screen right now, in OSM's (south, west, north, east) order.
     public (double South, double West, double North, double East) GetVisibleBounds()
     {
-        var (north, west) = ScreenToLatLon(Vector2.Zero);
-        var (south, east) = ScreenToLatLon(Size);
+        (double north, double west) = ScreenToLatLon(Vector2.Zero);
+        (double south, double east) = ScreenToLatLon(Size);
         return (south, west, north, east);
     }
 
@@ -114,9 +125,10 @@ public partial class MapView : Control
         }
     }
 
-    // One wheel click has Factor 1; touchpads send smaller fractional scrolls
+    // One wheel click is a quarter zoom level. Touchpads send smaller, fractional scrolls.
     private static double ZoomStep(InputEventMouseButton wheel) => 0.25 * (wheel.Factor > 0 ? wheel.Factor : 1);
 
+    // Moves the map with the mouse, so the spot you grabbed stays under the cursor
     private void Pan(Vector2 screenDelta)
     {
         double worldSize = WorldSize;
@@ -126,67 +138,69 @@ public partial class MapView : Control
         OnViewChanged();
     }
 
+    // Zooms in or out, keeping the spot under the mouse in the same place
     private void ZoomAt(Vector2 screenPoint, double zoomDelta)
     {
         double newZoom = Math.Clamp(zoom + zoomDelta, MinZoom, MaxZoom);
-        if (newZoom == zoom) return;
+        if (newZoom == zoom)
+        {
+            return; // already at the limit
+        }
 
-        // Keep the spot under the mouse in the same place while zooming
         Vector2 offsetFromCenter = screenPoint - Size / 2;
-        double pointX = centerX + offsetFromCenter.X / WorldSize;
+        double pointX = centerX + offsetFromCenter.X / WorldSize; // world position under the mouse, before zooming
         double pointY = centerY + offsetFromCenter.Y / WorldSize;
-        zoom = newZoom;
-        centerX = pointX - offsetFromCenter.X / WorldSize;
+
+        zoom = newZoom; // WorldSize changes here
+
+        centerX = pointX - offsetFromCenter.X / WorldSize; // move the center so that spot is back under the mouse
         centerY = pointY - offsetFromCenter.Y / WorldSize;
         WrapAndClamp();
         OnViewChanged();
     }
 
+    // Keeps the center inside the world: wraps around the date line, stops at the poles
     private void WrapAndClamp()
     {
-        centerX -= Math.Floor(centerX);          // wrap around the date line
-        centerY = Math.Clamp(centerY, 0.0, 1.0); // can't scroll past the poles
-    }
-
-    private void OnViewChanged()
-    {
-        QueueRedraw();
-        EmitSignal(SignalName.ViewChanged);
+        centerX -= Math.Floor(centerX);
+        centerY = Math.Clamp(centerY, 0.0, 1.0);
     }
 
     // ----- Drawing -----
 
     public override void _Draw()
     {
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.9f, 0.9f, 0.88f)); // background
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.9f, 0.9f, 0.88f)); // background, shows wherever no tile is drawn
 
-        int tileZoom = (int)Math.Floor(zoom);      // which zoom level's tiles to use
-        int tilesAcross = 1 << tileZoom;           // tiles across the world at that level (2^tileZoom)
+        int tileZoom = (int)Math.Floor(zoom);                      // which zoom level's tiles to use
+        int tilesAcross = 1 << tileZoom;                           // tiles across the world at that level
         double worldSize = WorldSize;
-        float tileSizeOnScreen = (float)(worldSize / tilesAcross); // 256 to 512 pixels
+        float tileSizeOnScreen = (float)(worldSize / tilesAcross); // 256 to 512 pixels, depending on the fraction
 
         // World coordinates of the screen's top-left corner
         double left = centerX - Size.X / 2 / worldSize;
         double top = centerY - Size.Y / 2 / worldSize;
 
+        // Which columns and rows of tiles touch the screen
         int firstColumn = (int)Math.Floor(left * tilesAcross);
         int lastColumn = (int)Math.Floor((left + Size.X / worldSize) * tilesAcross);
         int firstRow = Math.Max(0, (int)Math.Floor(top * tilesAcross));
         int lastRow = Math.Min(tilesAcross - 1, (int)Math.Floor((top + Size.Y / worldSize) * tilesAcross));
 
-        var onScreen = new HashSet<TilePosition>();
-        var missing = new List<TilePosition>();
+        HashSet<TilePosition> onScreen = new HashSet<TilePosition>();
+        List<TilePosition> missing = new List<TilePosition>();
 
         for (int row = firstRow; row <= lastRow; row++)
         {
             for (int column = firstColumn; column <= lastColumn; column++)
             {
-                int wrappedColumn = ((column % tilesAcross) + tilesAcross) % tilesAcross; // wrap around the world
-                var tilePosition = new TilePosition(tileZoom, wrappedColumn, row);
-                var tileRect = new Rect2(
+                int wrappedColumn = ((column % tilesAcross) + tilesAcross) % tilesAcross; // wrap around the date line
+                TilePosition tilePosition = new TilePosition(tileZoom, wrappedColumn, row);
+                Rect2 tileRect = new Rect2(
                     (float)((column / (double)tilesAcross - left) * worldSize),
                     (float)((row / (double)tilesAcross - top) * worldSize),
-                    tileSizeOnScreen + 0.5f, tileSizeOnScreen + 0.5f); // +0.5 hides hairline gaps
+                    tileSizeOnScreen + 0.5f, // +0.5 hides hairline gaps between tiles
+                    tileSizeOnScreen + 0.5f);
                 onScreen.Add(tilePosition);
 
                 if (tileCache.TryGet(tilePosition, out ImageTexture texture))
@@ -195,31 +209,37 @@ public partial class MapView : Control
                 }
                 else
                 {
-                    DrawLowerResFallback(tilePosition, tileRect);
+                    DrawLowerResStandIn(tilePosition, tileRect);
                     missing.Add(tilePosition);
                 }
             }
         }
 
-        tileCache.SetWanted(onScreen);                       // first say what's on screen...
-        foreach (TilePosition missingPosition in missing)    // ...then ask for what's missing
-            tileCache.Request(missingPosition);
+        tileCache.SetWanted(onScreen); // first say what's on screen...
+        foreach (TilePosition missingPosition in missing)
+        {
+            tileCache.Request(missingPosition); // ...then ask for what's missing
+        }
     }
 
-    // While a tile downloads, stretch part of a lower-zoom tile we already have so the screen isn't blank
-    private void DrawLowerResFallback(TilePosition tilePosition, Rect2 tileRect)
+    // While a tile downloads, stretch part of a lower-zoom tile we already have, so the screen isn't blank.
+    private void DrawLowerResStandIn(TilePosition tilePosition, Rect2 tileRect)
     {
         for (int levelsUp = 1; levelsUp <= 5 && tilePosition.Z - levelsUp >= 0; levelsUp++)
         {
-            var parentPosition = new TilePosition(tilePosition.Z - levelsUp, tilePosition.X >> levelsUp, tilePosition.Y >> levelsUp);
-            if (!tileCache.TryGet(parentPosition, out ImageTexture parentTexture)) continue;
+            TilePosition parentPosition = new TilePosition(tilePosition.Z - levelsUp, tilePosition.X >> levelsUp, tilePosition.Y >> levelsUp);
+            if (!tileCache.TryGet(parentPosition, out ImageTexture parentTexture))
+            {
+                continue; // don't have that one either, so try one level further out
+            }
 
-            int piecesAcross = 1 << levelsUp;   // the parent tile is split into piecesAcross x piecesAcross pieces
+            int piecesAcross = 1 << levelsUp; // the parent covers piecesAcross x piecesAcross of our tiles
             float pieceSize = TileMath.TileSize / (float)piecesAcross;
-            var sourceRect = new Rect2(
+            Rect2 sourceRect = new Rect2(
                 (tilePosition.X % piecesAcross) * pieceSize,
                 (tilePosition.Y % piecesAcross) * pieceSize,
-                pieceSize, pieceSize);
+                pieceSize,
+                pieceSize);
             DrawTextureRectRegion(parentTexture, tileRect, sourceRect);
             return;
         }

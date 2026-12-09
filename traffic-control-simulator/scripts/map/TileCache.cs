@@ -8,45 +8,46 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-// Godot also has a class called HttpClient, so say which one we mean
-using HttpClient = System.Net.Http.HttpClient;
+using HttpClient = System.Net.Http.HttpClient; // Godot has its own HttpClient; we mean .NET's
 
 namespace TrafficControlSimulator.Map;
 
-/// <summary>
 /// Gets OSM tile images: memory first, then the disk cache, then the internet.
 /// Call the public methods from the main thread; loading runs in the background.
-/// </summary>
-public sealed class TileCache : IDisposable
+public class TileCache
 {
     // ----- Constants -----
 
-    // OSM requires a User-Agent that names the app and gives a way to contact you
+    // OSM requires a User-Agent that names the app (a contact is optional)
     private const string UserAgent = "TrafficControlSimulator/0.1 (CST 316 student project; https://github.com/Team-Gala-JP/Team-Gala-JP)";
     private const string TileUrl = "https://tile.openstreetmap.org/{0}/{1}/{2}.png";
     private const int MaxDownloadsAtOnce = 2;
     private const int MaxTexturesInMemory = 400;
-    private static readonly TimeSpan KeepOnDiskFor = TimeSpan.FromDays(7);
-    private static readonly TimeSpan RetryFailedAfter = TimeSpan.FromSeconds(30);
+    private const int KeepOnDiskDays = 7;
+    private const int RetryAfterSeconds = 30;
 
     // ----- Small helper types -----
 
-    private sealed class Entry
+    // One tile in memory, plus the last frame it was drawn (used to pick what to throw away)
+    private class Entry
     {
         public ImageTexture Texture { get; init; }
         public ulong LastUsedFrame { get; set; }
     }
 
+    // What a background load hands back to the main thread
     private readonly record struct LoadResult(TilePosition Position, Image Image, bool Failed);
+
+    // ----- One HttpClient for the whole app -----
+
+    private static readonly HttpClient httpClient = CreateHttpClient();
 
     // ----- Fields shared by the main thread and background loads -----
 
-    private readonly HttpClient http;
     private readonly SemaphoreSlim downloadSlots = new(MaxDownloadsAtOnce);
-    private readonly string diskFolder;
+    private readonly string diskFolder = ProjectSettings.GlobalizePath("user://tile_cache");
     private readonly ConcurrentQueue<LoadResult> finished = new();
     private volatile HashSet<TilePosition> wanted = new();
-    private volatile bool disposed;
 
     // ----- Fields used only on the main thread -----
 
@@ -54,50 +55,70 @@ public sealed class TileCache : IDisposable
     private readonly Dictionary<TilePosition, DateTime> retryAfter = new();
     private readonly HashSet<TilePosition> inFlight = new();
 
-    public TileCache()
+    // Builds the one HttpClient that every TileCache shares
+    private static HttpClient CreateHttpClient()
     {
-        // user:// is %APPDATA%\Godot\app_userdata\<project name> on Windows
-        diskFolder = ProjectSettings.GlobalizePath("user://tile_cache");
-        http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", UserAgent);
+        SocketsHttpHandler handler = new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(15), // reconnect now and then to notice server address changes
+        };
+
+        HttpClient client = new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromSeconds(15), // give up on a stuck download
+        };
+
+        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", UserAgent);
+        return client;
     }
 
-    /// <summary>Gives back the tile's texture if it's already in memory.</summary>
+    // ---------- Called by MapView on the main thread ----------
+
+    /// Gives back the tile's texture if it's already in memory.
     public bool TryGet(TilePosition tilePosition, out ImageTexture texture)
     {
         if (textures.TryGetValue(tilePosition, out Entry entry))
         {
-            entry.LastUsedFrame = Engine.GetProcessFrames();
+            entry.LastUsedFrame = Engine.GetProcessFrames(); // "drawn this frame", so it's kept longer
             texture = entry.Texture;
             return true;
         }
+
         texture = null;
         return false;
     }
 
-    /// <summary>
     /// Tells background loads which tiles are on screen right now.
     /// Always pass a NEW set, because a background load might still be reading the old one.
-    /// </summary>
     public void SetWanted(HashSet<TilePosition> onScreen) => wanted = onScreen;
 
-    /// <summary>Starts loading a tile in the background. Does nothing if it's already loading.</summary>
+    /// Starts loading a tile in the background. Does nothing if it's already loading or failed recently.
     public void Request(TilePosition tilePosition)
     {
-        if (textures.ContainsKey(tilePosition) || inFlight.Contains(tilePosition)) return;
-        if (retryAfter.TryGetValue(tilePosition, out DateTime retryTime) && DateTime.UtcNow < retryTime) return;
+        if (textures.ContainsKey(tilePosition) || inFlight.Contains(tilePosition))
+        {
+            return; // already have it, or it's on its way
+        }
+
+        if (retryAfter.TryGetValue(tilePosition, out DateTime retryTime) && DateTime.UtcNow < retryTime)
+        {
+            return; // failed recently, so wait before asking OSM again
+        }
 
         inFlight.Add(tilePosition);
-        _ = Task.Run(() => LoadAsync(tilePosition)); // start it, don't wait for it
+        _ = Task.Run(() => LoadAsync(tilePosition)); // start it in the background, don't wait for it
     }
 
-    /// <summary>Call once per frame. Turns finished loads into textures. Returns true if any arrived.</summary>
+    /// Call once per frame from MapView. Turns finished background loads into textures.
+    /// Returns true if any new tile arrived, so MapView knows to redraw.
     public bool ProcessFinished()
     {
         bool anyNew = false;
+
         while (finished.TryDequeue(out LoadResult result))
         {
-            inFlight.Remove(result.Position);
+            inFlight.Remove(result.Position); // no longer "on its way"
+
             if (result.Image != null)
             {
                 textures[result.Position] = new Entry
@@ -110,41 +131,56 @@ public sealed class TileCache : IDisposable
             }
             else if (result.Failed)
             {
-                retryAfter[result.Position] = DateTime.UtcNow + RetryFailedAfter;
+                retryAfter[result.Position] = DateTime.UtcNow.AddSeconds(RetryAfterSeconds);
             }
         }
 
-        if (textures.Count > MaxTexturesInMemory) EvictOldest();
+        if (textures.Count > MaxTexturesInMemory)
+        {
+            EvictOldest();
+        }
+
         return anyNew;
     }
 
     // Frees memory by dropping the tiles that haven't been drawn for the longest time
     private void EvictOldest()
     {
-        int removeCount = textures.Count - MaxTexturesInMemory + 50;
-        List<TilePosition> oldest = textures.OrderBy(pair => pair.Value.LastUsedFrame)
-                                            .Take(removeCount)
-                                            .Select(pair => pair.Key)
-                                            .ToList();
-        foreach (TilePosition tilePosition in oldest) textures.Remove(tilePosition);
+        int removeCount = textures.Count - MaxTexturesInMemory + 50; // 50 extra, so this doesn't run every frame
+        List<TilePosition> oldest = textures
+            .OrderBy(pair => pair.Value.LastUsedFrame)
+            .Take(removeCount)
+            .Select(pair => pair.Key)
+            .ToList();
+
+        foreach (TilePosition tilePosition in oldest)
+        {
+            textures.Remove(tilePosition);
+        }
     }
 
-    // ---------- Everything below runs on a background thread ----------
+    // ---------- Runs on a background thread ----------
 
+    // Loads one tile from disk or the internet, decodes it, and hands it to the main thread
     private async Task LoadAsync(TilePosition tilePosition)
     {
         Image image = null;
         bool failed = false;
+
         try
         {
             string path = Path.Combine(diskFolder, tilePosition.Z.ToString(), tilePosition.X.ToString(), tilePosition.Y + ".png");
-            bool isFresh = File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) < KeepOnDiskFor;
-            byte[] bytes = isFresh ? await File.ReadAllBytesAsync(path) : await DownloadAsync(tilePosition, path);
+            bool isFresh = File.Exists(path)
+                && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) < TimeSpan.FromDays(KeepOnDiskDays);
 
-            if (bytes != null)
+            byte[] pngBytes = isFresh
+                ? await File.ReadAllBytesAsync(path)
+                : await DownloadAsync(tilePosition, path);
+
+            if (pngBytes != null)
             {
                 image = new Image();
-                if (image.LoadPngFromBuffer(bytes) != Error.Ok)
+                if (image.LoadPngFromBuffer(pngBytes) != Error.Ok)
                 {
                     image = null;
                     failed = true;
@@ -154,52 +190,64 @@ public sealed class TileCache : IDisposable
         catch (Exception exception)
         {
             failed = true;
-            if (!disposed) GD.PushWarning($"Tile {tilePosition} failed: {exception.Message}");
+            GD.PushWarning($"Tile {tilePosition} failed: {exception.Message}");
         }
+
         finished.Enqueue(new LoadResult(tilePosition, image, failed));
     }
 
-    /// <summary>Downloads a tile and saves it to disk. Returns null if it scrolled off screen while waiting.</summary>
+    /// Downloads one tile (at most 2 at a time) and saves it to disk.
+    /// Returns null if the tile scrolled off screen while it waited for a slot.
     private async Task<byte[]> DownloadAsync(TilePosition tilePosition, string path)
     {
-        await downloadSlots.WaitAsync();
+        await downloadSlots.WaitAsync(); // take 1 of the 2 slots, or wait here until one frees up
         try
         {
-            if (!wanted.Contains(tilePosition)) return null; // you scrolled away, skip it
+            if (!wanted.Contains(tilePosition))
+            {
+                return null; // you scrolled away while it waited, so skip it
+            }
 
             bool haveOldCopy = File.Exists(path);
             string url = string.Format(TileUrl, tilePosition.Z, tilePosition.X, tilePosition.Y);
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            if (haveOldCopy)
-                request.Headers.IfModifiedSince = File.GetLastWriteTimeUtc(path); // "only send it if it changed"
 
-            using HttpResponseMessage response = await http.SendAsync(request);
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, url);
+            if (haveOldCopy)
+            {
+                // "Only send the tile if it changed since I last saved it"
+                request.Headers.IfModifiedSince = File.GetLastWriteTimeUtc(path);
+            }
+
+            using HttpResponseMessage response = await httpClient.SendAsync(request);
 
             if (response.StatusCode == HttpStatusCode.NotModified && haveOldCopy)
             {
-                File.SetLastWriteTimeUtc(path, DateTime.UtcNow); // still good, keep it 7 more days
+                File.SetLastWriteTimeUtc(path, DateTime.UtcNow); // confirmed current, so good for 7 more days
                 return await File.ReadAllBytesAsync(path);
             }
+
             if (!response.IsSuccessStatusCode)
             {
-                if (haveOldCopy) return await File.ReadAllBytesAsync(path); // an old tile beats no tile
+                if (haveOldCopy)
+                {
+                    return await File.ReadAllBytesAsync(path); // the server had a problem; an old tile beats no tile
+                }
                 throw new HttpRequestException($"HTTP {(int)response.StatusCode}");
             }
 
-            byte[] bytes = await response.Content.ReadAsByteArrayAsync();
+            byte[] pngBytes = await response.Content.ReadAsByteArrayAsync();
+
+            // Save to a temporary file, then swap it in, so a half-written file never looks like a real tile
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            await File.WriteAllBytesAsync(path, bytes);
-            return bytes;
+            string tempPath = path + ".tmp";
+            await File.WriteAllBytesAsync(tempPath, pngBytes);
+            File.Move(tempPath, path, overwrite: true);
+
+            return pngBytes;
         }
         finally
         {
-            downloadSlots.Release(); // always free the slot, even if something failed
+            downloadSlots.Release(); // always give the slot back, even if something failed
         }
-    }
-
-    public void Dispose()
-    {
-        disposed = true;
-        http.Dispose();
     }
 }
