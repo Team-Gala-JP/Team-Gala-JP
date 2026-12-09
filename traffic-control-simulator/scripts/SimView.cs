@@ -54,7 +54,9 @@ public partial class SimView : Node2D
 	private void _on_actor_reached_destination(Actor actor)
 	{
 		GD.Print("Actor Reached destination.");
-
+		actor.SetProcess(false);
+		StartButton.Disabled = true;
+		StartButton.Text = "Done";
 	}
 
 }
