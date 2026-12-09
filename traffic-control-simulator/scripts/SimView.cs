@@ -2,6 +2,7 @@ using Godot;
 using Godot.Collections;
 using System;
 using System.Linq;
+using TrafficControlSimulator.Map;
 
 public partial class SimView : Node2D
 {
@@ -52,8 +53,10 @@ public partial class SimView : Node2D
 	{
 		GD.Print("SAVE!");
 		//write to JSON
-		
-	}
+		JsonWrite jsonWrite = (JsonWrite)FindChild("JsonWrite");
+		MapView mapview = (MapView)FindChild("MapView");
+        jsonWrite.Save(actor.Speed, new Vector3(/*map view position*/));
+    }
 
 	private void _on_actor_reached_destination(Actor actor)
 	{
@@ -71,5 +74,7 @@ public partial class SimView : Node2D
 	private void EndSim()
 	{
 		//write to SQLite
+		SqLiteCreate sqlite = new SqLiteCreate();
+		sqlite.InsertTimeTableData(actor.SimTime);
 	}
 }
