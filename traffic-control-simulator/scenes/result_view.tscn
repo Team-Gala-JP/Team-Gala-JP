@@ -1,0 +1,67 @@
+[gd_scene format=3 uid="uid://ch0u8jafcfeh4"]
+
+[ext_resource type="Script" uid="uid://co1615tn3nerq" path="res://scripts/ResultsTable.cs" id="1_lm5w7"]
+[ext_resource type="Script" uid="uid://dlxcvh60ji3j8" path="res://scripts/MenuButton.cs" id="2_rw0lm"]
+
+[node name="ResultView" type="Control" unique_id=100883944]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResultsTable" type="GridContainer" parent="." unique_id=817430641]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -102.0
+offset_top = -50.0
+offset_right = 102.0
+offset_bottom = 50.0
+grow_horizontal = 2
+grow_vertical = 2
+columns = 2
+script = ExtResource("1_lm5w7")
+
+[node name="Column 1" type="VBoxContainer" parent="ResultsTable" unique_id=834440065]
+propagate_maximum_size = false
+layout_mode = 2
+
+[node name="Column 1 Header" type="Label" parent="ResultsTable/Column 1" unique_id=1543222968]
+custom_minimum_size = Vector2(100, 25)
+layout_mode = 2
+text = "RunId"
+horizontal_alignment = 1
+
+[node name="Column 2" type="VBoxContainer" parent="ResultsTable" unique_id=621604524]
+propagate_maximum_size = false
+layout_mode = 2
+
+[node name="Column 2 Header" type="Label" parent="ResultsTable/Column 2" unique_id=1649005180]
+custom_minimum_size = Vector2(100, 25)
+layout_mode = 2
+text = "Other"
+horizontal_alignment = 1
+
+[node name="LoadButton" type="Button" parent="." unique_id=1282069840]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -46.0
+offset_bottom = 31.0
+grow_horizontal = 0
+text = "Load"
+
+[node name="MenuButton" type="Button" parent="." unique_id=1184330099]
+layout_mode = 0
+offset_right = 8.0
+offset_bottom = 8.0
+text = "Menu"
+script = ExtResource("2_rw0lm")
+
+[connection signal="pressed" from="LoadButton" to="ResultsTable" method="_on_load_button_pressed"]

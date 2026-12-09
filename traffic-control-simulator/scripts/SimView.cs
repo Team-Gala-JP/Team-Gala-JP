@@ -6,11 +6,25 @@ using System.Linq;
 public partial class SimView : Node2D
 {
 	HSlider Speed;
+	Button StartButton;
+	bool simActive = false;
+	Button SaveButton;
+	Actor actor;
+	int _numChildren = 1;
 	// Called when the node enters the scene tree for the first time.
 	public override void _Ready()
 	{
 		Speed = (HSlider)FindChild("Speed");
 		Speed.ValueChanged += ChangeActorSpeed;
+
+		StartButton = (Button)FindChild("Start Button");
+		StartButton.Pressed += StartButtonPressed;
+
+		SaveButton = (Button)FindChild("Save Button");
+		SaveButton.Pressed += SaveButtonPressed;
+
+		actor = (Actor)FindChild("Actor");
+		actor.SetProcess(false);
 	}
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -18,9 +32,44 @@ public partial class SimView : Node2D
 	{
 		
 	}
+
 	private void ChangeActorSpeed(double newValue)
 	{
-		Actor actor = (Actor)FindChild("Actor");
 		actor.Speed = newValue;
+	}
+
+	private void StartButtonPressed()
+	{
+		// Nodes have a processing boolean that skips the _Process method when false
+		actor.SetProcess(!actor.IsProcessing());
+		if (actor.IsProcessing())
+			StartButton.Text = "Pause";
+		else
+			StartButton.Text = "Start";
+	}
+
+	private void SaveButtonPressed()
+	{
+		GD.Print("SAVE!");
+		//write to JSON
+		
+	}
+
+	private void _on_actor_reached_destination(Actor actor)
+	{
+		GD.Print("Actor Reached destination.");
+		actor.SetProcess(false);
+		--_numChildren;
+		if(_numChildren <= 0)
+		{
+			StartButton.Disabled = true;
+			StartButton.Text = "Done";
+			EndSim();
+		}
+	}
+
+	private void EndSim()
+	{
+		//write to SQLite
 	}
 }
