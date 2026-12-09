@@ -3,11 +3,8 @@
         {
             "id" : 0,
             "Type": "StopLights",
-            "Connections": { 
-                "_comment": "key is the index of the connection, value is the id of the object it connects to.",
-                "0": 1,
-                "1": 2
-            },
+            "_comment": "Connections is an array of ids of the objects that are connected to this object.",
+            "Connections": [1, 2],
             "_comment": "Position is an array of 2 points top left and bottom right of the object.",
             "position":[
                [0,1],
@@ -29,10 +26,7 @@
         {
             "id" : 1,
             "Type": "Road",
-            "Connections": {
-                "0" : 0,
-                "1": null
-            },
+            "Connections": [0, 2],
             "position":[
                 [1,1],
                 [2,1]

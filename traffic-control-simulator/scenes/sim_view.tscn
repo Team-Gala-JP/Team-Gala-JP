@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://ddlc4pal0y54g"]
+
+[ext_resource type="Script" uid="uid://ch5ykbhurxkyq" path="res://scripts/SimView.cs" id="1_qtqmt"]
+[ext_resource type="PackedScene" uid="uid://c4t1awjyi7e8q" path="res://scenes/main.tscn" id="2_h1wje"]
+[ext_resource type="Script" uid="uid://c2ojc4wlp1ye" path="res://scripts/Actor.cs" id="3_q2bql"]
+[ext_resource type="Texture2D" uid="uid://bun4jq5oemc0b" path="res://icon.svg" id="4_i4y73"]
+
+[sub_resource type="Curve2D" id="Curve2D_k4bry"]
+_data = {
+"points": PackedVector2Array(-136.94963, 410.84888, 136.94963, -410.84888, 85, 210, -136.94963, 132.38464, 136.94963, -132.38464, 311, 155, -77.60479, -280.74673, 77.60479, 280.74673, 623, 242, 429.10883, 189.44699, -429.10883, -189.44699, 833, -7)
+}
+point_count = 4
+
+[node name="SimView" type="Node2D" unique_id=359876199]
+script = ExtResource("1_qtqmt")
+
+[node name="Main" parent="." unique_id=1068072286 instance=ExtResource("2_h1wje")]
+
+[node name="ActorPath" type="Path2D" parent="." unique_id=276198141]
+position = Vector2(36, 143)
+curve = SubResource("Curve2D_k4bry")
+
+[node name="Actor" type="PathFollow2D" parent="ActorPath" unique_id=585023624]
+position = Vector2(85, 210)
+rotation = -1.2490457
+loop = false
+script = ExtResource("3_q2bql")
+
+[node name="Sprite2D" type="Sprite2D" parent="ActorPath/Actor" unique_id=1810226645]
+texture = ExtResource("4_i4y73")

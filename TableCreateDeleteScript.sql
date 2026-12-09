@@ -1,23 +1,43 @@
-﻿CREATE TABLE IF NOT EXISTS Design (
+﻿DROP TABLE IF EXISTS Approach;
+DROP TABLE IF EXISTS Collisions;
+DROP TABLE IF EXISTS SimulationResults;
+DROP TABLE IF EXISTS Design;
+
+CREATE TABLE IF NOT EXISTS Design (
 	DesignId INTEGER PRIMARY KEY AUTOINCREMENT,
-	JSONpath TEXT NOT NULL
+	JSONpath TEXT NOT NULL,
+	LastModified TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS SimulationResults (
 	SimId INTEGER PRIMARY KEY AUTOINCREMENT,
-	DesignId INT NOT NULL,
-	RunDate DATETIME,
-	QueueLength FLOAT,
-	JamDensity FLOAT,
-	Delay FLOAT,
-	Throughput FLOAT,
-	Conflicts INT,
+	DesignId INTGER NOT NULL,
+	RunDate TEXT DEFAULT CURRENT_TIMESTAMP,
+	QueueLength REAL,
+	JamDensity REAL,
+	Delay REAL,
+	Throughput REAL,
+	Conflicts INTGER,
 	FOREIGN KEY (DesignId) REFERENCES Design(DesignId)
 );
 
-go
+CREATE TABLE IF NOT EXISTS Approach (
+	ApproachId INTEGER PRIMARY KEY AUTOINCREMENT,
+	SimId INTEGER NOT NULL,
+	QueueLength REAL,
+	JamDuration REAL,
+	Delay REAL,
+	AvgStops REAL,
+	AvgTravelTime REAL,
+	Throughput INTEGER,
+	FOREIGN KEY (SimId) REFERENCES SimulationResults(SimId)
+);
 
-DROP TABLE IF EXISTS SimulationResults;
-DROP TABLE IF EXISTS Design;
-
-go
+CREATE TABLE IF NOT EXISTS Collisions (
+	CollisionId INTEGER PRIMARY KEY AUTOINCREMENT,
+	SimId INTEGER NOT NULL,
+	Time REAL,
+	Xpos REAL,
+	Ypos REAL,
+	FOREIGN KEY (SimId) REFERENCES SimulationResults(SimId)
+);
