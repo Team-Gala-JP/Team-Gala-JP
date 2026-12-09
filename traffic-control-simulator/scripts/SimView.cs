@@ -10,6 +10,7 @@ public partial class SimView : Node2D
 	bool simActive = false;
 	Button SaveButton;
 	Actor actor;
+	int _numChildren = 1;
 	// Called when the node enters the scene tree for the first time.
 	public override void _Ready()
 	{
@@ -21,6 +22,7 @@ public partial class SimView : Node2D
 
 		SaveButton = (Button)FindChild("Save Button");
 		SaveButton.Pressed += SaveButtonPressed;
+
 		actor = (Actor)FindChild("Actor");
 		actor.SetProcess(false);
 	}
@@ -49,14 +51,25 @@ public partial class SimView : Node2D
 	private void SaveButtonPressed()
 	{
 		GD.Print("SAVE!");
+		//write to JSON
+		
 	}
 
 	private void _on_actor_reached_destination(Actor actor)
 	{
 		GD.Print("Actor Reached destination.");
 		actor.SetProcess(false);
-		StartButton.Disabled = true;
-		StartButton.Text = "Done";
+		--_numChildren;
+		if(_numChildren <= 0)
+		{
+			StartButton.Disabled = true;
+			StartButton.Text = "Done";
+			EndSim();
+		}
 	}
 
+	private void EndSim()
+	{
+		//write to SQLite
+	}
 }
