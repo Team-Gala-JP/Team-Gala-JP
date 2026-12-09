@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://ch0u8jafcfeh4"]
 
 [ext_resource type="Script" uid="uid://co1615tn3nerq" path="res://scripts/ResultsTable.cs" id="1_lm5w7"]
+[ext_resource type="Script" uid="uid://dlxcvh60ji3j8" path="res://scripts/MenuButton.cs" id="2_rw0lm"]
 
 [node name="ResultView" type="Control" unique_id=100883944]
 layout_mode = 3
@@ -34,6 +35,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(100, 25)
 layout_mode = 2
 text = "RunId"
+horizontal_alignment = 1
 
 [node name="Column 2" type="VBoxContainer" parent="ResultsTable" unique_id=621604524]
 propagate_maximum_size = false
@@ -43,6 +45,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(100, 25)
 layout_mode = 2
 text = "Other"
+horizontal_alignment = 1
 
 [node name="LoadButton" type="Button" parent="." unique_id=1282069840]
 layout_mode = 1
@@ -59,5 +62,6 @@ layout_mode = 0
 offset_right = 8.0
 offset_bottom = 8.0
 text = "Menu"
+script = ExtResource("2_rw0lm")
 
 [connection signal="pressed" from="LoadButton" to="ResultsTable" method="_on_load_button_pressed"]
