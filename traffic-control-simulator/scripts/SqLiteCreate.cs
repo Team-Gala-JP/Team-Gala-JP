@@ -28,7 +28,7 @@ public partial class SqLiteCreate : Node
 	}
 
 	// Function for inserting data into TimeTable
-	public void InsertTimeData(double timestamp, int jsonId)
+	public void InsertTimeTableData(double timestamp, int jsonId)
 	{
         const string CONN_STR = "Data Source=Test.db";
         using (IDbConnection connection = new SqliteConnection(CONN_STR))
@@ -37,6 +37,17 @@ public partial class SqLiteCreate : Node
 
             string insertQuery = "INSERT INTO TimeTable (timestamp, JSONId) VALUES (@Timestamp, @JSONId)";
             connection.Query(insertQuery, new { Timestamp = timestamp, JSONId = jsonId });
+        }
+    }
+    // Function for inserting data into JSONTable
+	public void InsertJSONTableData(string path)
+    {
+        const string CONN_STR = "Data Source=Test.db";
+        using (IDbConnection connection = new SqliteConnection(CONN_STR))
+        {
+            connection.Open();
+            string insertQuery = "INSERT INTO JSONTable (path) VALUES (@Path)";
+            connection.Query(insertQuery, new { Path = path });
         }
     }
 }
