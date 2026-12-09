@@ -8,7 +8,8 @@ public partial class ResultsTable : GridContainer
     // Called when the node enters the scene tree for the first time.
     public override void _Ready()
 	{
-		rows = new List<Row> { new Row { id = 0, time = 2.0}, new Row { id = 1, time = 3.0 } };
+		SQLiteCreate sqlite = new SQliteCreate();
+		rows = sqlite.GetTimeTableData();
 	}
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.

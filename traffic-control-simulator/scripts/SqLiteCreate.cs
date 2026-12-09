@@ -20,6 +20,8 @@ public partial class SqLiteCreate : Node
 
             connection.Query(query);
 		}
+        
+        InsertJSONTableData();
     }
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -28,7 +30,7 @@ public partial class SqLiteCreate : Node
 	}
 
 	// Function for inserting data into TimeTable
-	public void InsertTimeTableData(double timestamp, int jsonId)
+	public void InsertTimeTableData(double timestamp, int jsonId = 1)
 	{
         const string CONN_STR = "Data Source=Test.db";
         using (IDbConnection connection = new SqliteConnection(CONN_STR))
@@ -40,14 +42,29 @@ public partial class SqLiteCreate : Node
         }
     }
     // Function for inserting data into JSONTable
-	public void InsertJSONTableData(string path)
+	public void InsertJSONTableData()
     {
         const string CONN_STR = "Data Source=Test.db";
+
         using (IDbConnection connection = new SqliteConnection(CONN_STR))
         {
             connection.Open();
-            string insertQuery = "INSERT INTO JSONTable (path) VALUES (@Path)";
-            connection.Query(insertQuery, new { Path = path });
+            string insertQuery = "IF NOT EXISTS (SELECT * FROM JSONTable WHERE path = @Path) INSERT INTO JSONTable (path) VALUES (@Path)";
+            connection.Query(insertQuery, new { Path = "/json/save01.json" });
+        }
+    }
+    // Get data from TimeTable
+    public IEnumerable<(int TimeId, double Timestamp, int JSONId)> GetTimeTableData()
+    {
+        const string CONN_STR = "Data Source=Test.db";
+
+        using (IDbConnection connection = new SqliteConnection(CONN_STR))
+        {
+            connection.Open();
+
+            string selectQuery = "SELECT TimeId, timestamp, JSONId FROM TimeTable";
+            
+            return connection.Query<(int TimeId, double Timestamp, int JSONId)>(selectQuery);
         }
     }
 }

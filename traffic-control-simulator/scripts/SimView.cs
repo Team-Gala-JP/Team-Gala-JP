@@ -71,5 +71,7 @@ public partial class SimView : Node2D
 	private void EndSim()
 	{
 		//write to SQLite
+		SqLiteCreate sqlite = new SqLiteCreate();
+		sqlite.InsertTimeTableData(actor.SimTime);
 	}
 }
