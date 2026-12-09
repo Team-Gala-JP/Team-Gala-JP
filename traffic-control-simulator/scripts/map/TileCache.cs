@@ -74,7 +74,7 @@ public class TileCache
 
     // ---------- Called by MapView on the main thread ----------
 
-    /// Gives back the tile's texture if it's already in memory.
+    // Gives back the tile's texture if it's already in memory.
     public bool TryGet(TilePosition tilePosition, out ImageTexture texture)
     {
         if (textures.TryGetValue(tilePosition, out Entry entry))
@@ -88,11 +88,11 @@ public class TileCache
         return false;
     }
 
-    /// Tells background loads which tiles are on screen right now.
-    /// Always pass a NEW set, because a background load might still be reading the old one.
+    // Tells background loads which tiles are on screen right now.
+    // Always pass a NEW set, because a background load might still be reading the old one.
     public void SetWanted(HashSet<TilePosition> onScreen) => wanted = onScreen;
 
-    /// Starts loading a tile in the background. Does nothing if it's already loading or failed recently.
+    // Starts loading a tile in the background. Does nothing if it's already loading or failed recently.
     public void Request(TilePosition tilePosition)
     {
         if (textures.ContainsKey(tilePosition) || inFlight.Contains(tilePosition))
@@ -109,8 +109,8 @@ public class TileCache
         _ = Task.Run(() => LoadAsync(tilePosition)); // start it in the background, don't wait for it
     }
 
-    /// Call once per frame from MapView. Turns finished background loads into textures.
-    /// Returns true if any new tile arrived, so MapView knows to redraw.
+    // Call once per frame from MapView. Turns finished background loads into textures.
+    // Returns true if any new tile arrived, so MapView knows to redraw.
     public bool ProcessFinished()
     {
         bool anyNew = false;
@@ -196,8 +196,8 @@ public class TileCache
         finished.Enqueue(new LoadResult(tilePosition, image, failed));
     }
 
-    /// Downloads one tile (at most 2 at a time) and saves it to disk.
-    /// Returns null if the tile scrolled off screen while it waited for a slot.
+    // Downloads one tile (at most 2 at a time) and saves it to disk.
+    // Returns null if the tile scrolled off screen while it waited for a slot.
     private async Task<byte[]> DownloadAsync(TilePosition tilePosition, string path)
     {
         await downloadSlots.WaitAsync(); // take 1 of the 2 slots, or wait here until one frees up
