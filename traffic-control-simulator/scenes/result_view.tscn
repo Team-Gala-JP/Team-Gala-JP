@@ -44,7 +44,7 @@ layout_mode = 2
 [node name="Column 2 Header" type="Label" parent="ResultsTable/Column 2" unique_id=1649005180]
 custom_minimum_size = Vector2(100, 25)
 layout_mode = 2
-text = "Other"
+text = "Time"
 horizontal_alignment = 1
 
 [node name="LoadButton" type="Button" parent="." unique_id=1282069840]

@@ -3,6 +3,8 @@ using Microsoft.Data.Sqlite;
 using System;
 using System.Data;
 using Dapper;
+using System.Collections.Generic;
+using System.Linq;
 
 public partial class SqLiteCreate : Node
 {
@@ -16,10 +18,10 @@ public partial class SqLiteCreate : Node
 			connection.Open();
 
 			string query = "CREATE TABLE IF NOT EXISTS JSONTable (JSONId INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT);" +
-							"CREATE TABLE IF NOT EXISTS TimeTable (TimeId INTEGER PRIMARY KEY AUTOINCREMENT, timestamp REAL, JSONId INTEGER, FOREIGN KEY (JSONId) REFERENCES JSONTable(JSONId))";
+                         "CREATE TABLE IF NOT EXISTS TimeTable (TimeId INTEGER PRIMARY KEY AUTOINCREMENT, timestamp REAL, JSONId INTEGER NOT NULL, FOREIGN KEY (JSONId) REFERENCES JSONTable(JSONId))";
 
-            connection.Query(query);
-		}
+            connection.Execute(query);
+        }
         
         InsertJSONTableData();
     }
@@ -49,12 +51,12 @@ public partial class SqLiteCreate : Node
         using (IDbConnection connection = new SqliteConnection(CONN_STR))
         {
             connection.Open();
-            string insertQuery = "IF NOT EXISTS (SELECT * FROM JSONTable WHERE path = @Path) INSERT INTO JSONTable (path) VALUES (@Path)";
+            string insertQuery = "INSERT INTO JSONTable (path) SELECT @Path WHERE NOT EXISTS (SELECT 1 FROM JSONTable WHERE path = @Path)";
             connection.Query(insertQuery, new { Path = "/json/save01.json" });
         }
     }
     // Get data from TimeTable
-    public IEnumerable<(int TimeId, double Timestamp, int JSONId)> GetTimeTableData()
+    public IEnumerable<Row> GetTimeTableData()
     {
         const string CONN_STR = "Data Source=Test.db";
 
@@ -62,9 +64,9 @@ public partial class SqLiteCreate : Node
         {
             connection.Open();
 
-            string selectQuery = "SELECT TimeId, timestamp, JSONId FROM TimeTable";
+            string selectQuery = "SELECT * FROM TimeTable";
             
-            return connection.Query<(int TimeId, double Timestamp, int JSONId)>(selectQuery);
+            return connection.Query<Row>(selectQuery);
         }
     }
 }
