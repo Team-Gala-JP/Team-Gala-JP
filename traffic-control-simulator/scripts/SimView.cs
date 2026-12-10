@@ -34,6 +34,9 @@ public partial class SimView : Node2D
 			MapView mapView = (MapView)FindChild("MapView");
             Vector3 location = jsonRead.GetPosition();
 			mapView.CenterOn(location.X, location.Y, location.Z);
+
+			double speed = jsonRead.GetSpeed();
+			Speed.Value = speed;
         }
     }
 
