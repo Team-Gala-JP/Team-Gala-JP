@@ -5,25 +5,37 @@ using Newtonsoft.Json;
 
 public partial class JsonRead : Node
 {
-    public Vector3 GetPosition()
+    private ConfigurationObject LoadConfiguration()
     {
-        using (StreamReader reader = new StreamReader("json\\save01.json"))
+        string filePath = ProjectSettings.GlobalizePath(
+            "user://json/save01.json"
+        );
+
+        if (!File.Exists(filePath))
+        {
+            GD.PrintErr("Save file does not exist: " + filePath);
+            return null;
+        }
+
+        using (StreamReader reader = new StreamReader(filePath))
         {
             string json = reader.ReadToEnd();
-            ConfigurationObject configObject = JsonConvert.DeserializeObject<ConfigurationObject>(json);
-            
-            return configObject.Position;
+
+            return JsonConvert.DeserializeObject<ConfigurationObject>(json);
         }
+    }
+
+    public Vector3 GetPosition()
+    {
+        ConfigurationObject configObject = LoadConfiguration();
+            
+        return configObject.Position;
     }
 
     public double GetSpeed()
     {
-        using (StreamReader reader = new StreamReader("json\\save01.json"))
-        {
-            string json = reader.ReadToEnd();
-            ConfigurationObject configObject = JsonConvert.DeserializeObject<ConfigurationObject>(json);
+        ConfigurationObject configObject = LoadConfiguration();
 
-            return configObject.Speed;
-        }
+        return configObject.Speed;
     }
 }

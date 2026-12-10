@@ -52,7 +52,7 @@ public partial class SqLiteCreate : Node
         {
             connection.Open();
             string insertQuery = "INSERT INTO JSONTable (path) SELECT @Path WHERE NOT EXISTS (SELECT 1 FROM JSONTable WHERE path = @Path)";
-            connection.Query(insertQuery, new { Path = "/json/save01.json" });
+            connection.Query(insertQuery, new { Path = "user:\\json\\save01.json" });
         }
     }
     // Get data from TimeTable

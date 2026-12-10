@@ -28,7 +28,10 @@ public partial class SimView : Node2D
 		actor.SetProcess(false);
 
         //Load map position from JSON file
-		if(System.IO.File.Exists("json/save01.json"))
+        string filePath = ProjectSettings.GlobalizePath(
+            "user://json/save01.json"
+        );
+        if (System.IO.File.Exists(filePath))
         {
             JsonRead jsonRead = (JsonRead)FindChild("JsonRead");
 			MapView mapView = (MapView)FindChild("MapView");
