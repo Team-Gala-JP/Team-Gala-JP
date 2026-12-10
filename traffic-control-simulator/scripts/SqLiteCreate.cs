@@ -18,11 +18,11 @@ public partial class SqLiteCreate : Node
 
 			string query = "CREATE TABLE IF NOT EXISTS JSONTable (JSONId INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT)";
 
-            connection.Query(query);
+            connection.Execute(query);
 
-            query = "CREATE TABLE IF NOT EXISTS TimeTable (TimeId INTEGER PRIMARY KEY AUTOINCREMENT, timestamp REAL, JSONId INTEGER, CONSTRAINT FK_TimeTable_JSONId FOREIGN KEY (JSONId) REFERENCES JSONTable(JSONId))";
+            query = "CREATE TABLE IF NOT EXISTS TimeTable (TimeId INTEGER PRIMARY KEY AUTOINCREMENT, timestamp REAL, JSONId INTEGER NOT NULL, FOREIGN KEY (JSONId) REFERENCES JSONTable(JSONId))";
 
-            connection.Query(query);
+            connection.Execute(query);
         }
         
         InsertJSONTableData();
@@ -53,7 +53,7 @@ public partial class SqLiteCreate : Node
         using (IDbConnection connection = new SqliteConnection(CONN_STR))
         {
             connection.Open();
-            string insertQuery = "IF NOT EXISTS (SELECT * FROM JSONTable WHERE path = @Path) INSERT INTO JSONTable (path) VALUES (@Path)";
+            string insertQuery = "INSERT INTO JSONTable (path) SELECT @Path WHERE NOT EXISTS (SELECT 1 FROM JSONTable WHERE path = @Path)";
             connection.Query(insertQuery, new { Path = "/json/save01.json" });
         }
     }
