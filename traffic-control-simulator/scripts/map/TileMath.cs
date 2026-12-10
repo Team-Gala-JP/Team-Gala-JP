@@ -2,9 +2,9 @@ using System;
 
 namespace TrafficControlSimulator.Map;
 
-/// Web Mercator math (the projection OpenStreetMap uses).
-/// "World" coordinates go from 0 to 1 in both directions:
-/// x = 0 is longitude -180, x = 1 is +180; y = 0 is the far north, y = 1 the far south.
+// Web Mercator math (the projection OpenStreetMap uses).
+// "World" coordinates go from 0 to 1 in both directions:
+// x = 0 is longitude -180, x = 1 is +180; y = 0 is the far north, y = 1 the far south.
 public static class TileMath
 {
     public const int TileSize = 256;               // OSM tiles are 256x256 pixels

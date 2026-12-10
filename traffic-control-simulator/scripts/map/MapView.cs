@@ -30,7 +30,8 @@ public partial class MapView : Control
     // Read-only views of the state, for other code (like saving to JSON)
     public double Zoom => zoom;
     public (double Latitude, double Longitude) Center => (TileMath.YToLat(centerY), TileMath.XToLon(centerX));
-
+    //New Location getter to save to json file
+    public Vector3 Location => new Vector3((float)Center.Latitude, (float)Center.Longitude, (float)zoom);
     // Width of the whole world in screen pixels at the current zoom
     private double WorldSize => TileMath.TileSize * Math.Pow(2, zoom);
 
