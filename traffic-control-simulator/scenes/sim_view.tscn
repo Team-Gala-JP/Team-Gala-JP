@@ -14,7 +14,10 @@ point_count = 4
 [node name="SimView" type="Node2D" unique_id=359876199]
 script = ExtResource("1_qtqmt")
 
-[node name="Main" parent="." unique_id=1068072286 instance=ExtResource("2_h1wje")]
+[node name="MapLayer" type="CanvasLayer" parent="." unique_id=1922994139]
+layer = -1
+
+[node name="Main" parent="MapLayer" unique_id=1068072286 instance=ExtResource("2_h1wje")]
 anchors_preset = 0
 anchor_right = 0.0
 anchor_bottom = 0.0

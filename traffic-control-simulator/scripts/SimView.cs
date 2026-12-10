@@ -2,6 +2,7 @@ using Godot;
 using Godot.Collections;
 using System;
 using System.Linq;
+using TrafficControlSimulator.Map;
 
 public partial class SimView : Node2D
 {
@@ -25,7 +26,16 @@ public partial class SimView : Node2D
 
 		actor = (Actor)FindChild("Actor");
 		actor.SetProcess(false);
-	}
+
+        //Load map position from JSON file
+		if(System.IO.File.Exists("json/save01.json"))
+        {
+            JsonRead jsonRead = (JsonRead)FindChild("JsonRead");
+			MapView mapView = (MapView)FindChild("MapView");
+            Vector3 location = jsonRead.GetPosition();
+			mapView.CenterOn(location.X, location.Y, location.Z);
+        }
+    }
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
 	public override void _Process(double delta)
@@ -52,8 +62,10 @@ public partial class SimView : Node2D
 	{
 		GD.Print("SAVE!");
 		//write to JSON
-		
-	}
+		JsonWrite jsonWrite = (JsonWrite)FindChild("JsonWrite");
+		MapView mapview = (MapView)FindChild("MapView");
+        jsonWrite.Save(actor.Speed, mapview.Location);
+    }
 
 	private void _on_actor_reached_destination(Actor actor)
 	{
@@ -71,5 +83,7 @@ public partial class SimView : Node2D
 	private void EndSim()
 	{
 		//write to SQLite
+		SqLiteCreate sqlite = new SqLiteCreate();
+		sqlite.InsertTimeTableData(actor.SimTime);
 	}
 }
