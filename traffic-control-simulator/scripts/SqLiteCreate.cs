@@ -4,6 +4,7 @@ using System;
 using System.Data;
 using Dapper;
 using System.Collections.Generic;
+using System.Linq;
 
 public partial class SqLiteCreate : Node
 {
@@ -16,11 +17,8 @@ public partial class SqLiteCreate : Node
 		{
 			connection.Open();
 
-			string query = "CREATE TABLE IF NOT EXISTS JSONTable (JSONId INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT)";
-
-            connection.Execute(query);
-
-            query = "CREATE TABLE IF NOT EXISTS TimeTable (TimeId INTEGER PRIMARY KEY AUTOINCREMENT, timestamp REAL, JSONId INTEGER NOT NULL, FOREIGN KEY (JSONId) REFERENCES JSONTable(JSONId))";
+			string query = "CREATE TABLE IF NOT EXISTS JSONTable (JSONId INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT);" +
+                         "CREATE TABLE IF NOT EXISTS TimeTable (TimeId INTEGER PRIMARY KEY AUTOINCREMENT, timestamp REAL, JSONId INTEGER NOT NULL, FOREIGN KEY (JSONId) REFERENCES JSONTable(JSONId))";
 
             connection.Execute(query);
         }
@@ -66,7 +64,7 @@ public partial class SqLiteCreate : Node
         {
             connection.Open();
 
-            string selectQuery = "SELECT TimeId, timestamp, JSONId FROM TimeTable";
+            string selectQuery = "SELECT * FROM TimeTable";
             
             return connection.Query<Row>(selectQuery);
         }

@@ -25,14 +25,15 @@ public partial class ResultsTable : GridContainer
 		// Load from SQLite
 		foreach(Row row in rows)
 		{
-			column1.AddChild(new Label { Text = row.id.ToString() });
-			column2.AddChild(new Label { Text = row.time.ToString("F2") });
+			column1.AddChild(new Label { Text = row.TimeId.ToString() });
+			column2.AddChild(new Label { Text = row.timestamp.ToString("F2") });
 		}
 	}
 }
 
 public struct Row
 {
-	public int id { set; get; }
-	public double time { set; get; }
+	public int TimeId { set; get; }
+	public double timestamp { set; get; }
+	public int JSONId { set; get; }
 }
