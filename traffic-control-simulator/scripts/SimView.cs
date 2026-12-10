@@ -55,7 +55,7 @@ public partial class SimView : Node2D
 		//write to JSON
 		JsonWrite jsonWrite = (JsonWrite)FindChild("JsonWrite");
 		MapView mapview = (MapView)FindChild("MapView");
-        jsonWrite.Save(actor.Speed, new Vector3(/*map view position*/));
+        jsonWrite.Save(actor.Speed, mapview.Location);
     }
 
 	private void _on_actor_reached_destination(Actor actor)
