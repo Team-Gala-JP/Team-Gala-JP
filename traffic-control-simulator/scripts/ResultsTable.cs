@@ -8,7 +8,7 @@ public partial class ResultsTable : GridContainer
     // Called when the node enters the scene tree for the first time.
     public override void _Ready()
 	{
-		SQLiteCreate sqlite = new SQliteCreate();
+		SqLiteCreate sqlite = new SqLiteCreate();
 		rows = sqlite.GetTimeTableData();
 	}
 

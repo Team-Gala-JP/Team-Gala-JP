@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using System;
 using System.Data;
 using Dapper;
+using System.Collections.Generic;
 
 public partial class SqLiteCreate : Node
 {
@@ -15,11 +16,14 @@ public partial class SqLiteCreate : Node
 		{
 			connection.Open();
 
-			string query = "CREATE TABLE IF NOT EXISTS JSONTable (JSONId INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT);" +
-							"CREATE TABLE IF NOT EXISTS TimeTable (TimeId INTEGER PRIMARY KEY AUTOINCREMENT, timestamp REAL, JSONId INTEGER, FOREIGN KEY (JSONId) REFERENCES JSONTable(JSONId))";
+			string query = "CREATE TABLE IF NOT EXISTS JSONTable (JSONId INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT)";
 
             connection.Query(query);
-		}
+
+            query = "CREATE TABLE IF NOT EXISTS TimeTable (TimeId INTEGER PRIMARY KEY AUTOINCREMENT, timestamp REAL, JSONId INTEGER, CONSTRAINT FK_TimeTable_JSONId FOREIGN KEY (JSONId) REFERENCES JSONTable(JSONId))";
+
+            connection.Query(query);
+        }
         
         InsertJSONTableData();
     }
@@ -54,7 +58,7 @@ public partial class SqLiteCreate : Node
         }
     }
     // Get data from TimeTable
-    public IEnumerable<(int TimeId, double Timestamp, int JSONId)> GetTimeTableData()
+    public IEnumerable<Row> GetTimeTableData()
     {
         const string CONN_STR = "Data Source=Test.db";
 
@@ -64,7 +68,7 @@ public partial class SqLiteCreate : Node
 
             string selectQuery = "SELECT TimeId, timestamp, JSONId FROM TimeTable";
             
-            return connection.Query<(int TimeId, double Timestamp, int JSONId)>(selectQuery);
+            return connection.Query<Row>(selectQuery);
         }
     }
 }
